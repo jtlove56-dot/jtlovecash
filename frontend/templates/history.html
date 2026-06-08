@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}History — Jt Bank{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1 class="page-title">Transaction History</h1>
+  <p class="page-sub">All your Jt Bank activity</p>
+</div>
+
+<div class="filter-bar">
+  <button class="filter-btn active" onclick="filterTxns('all', this)">All</button>
+  <button class="filter-btn" onclick="filterTxns('debit', this)">Sent</button>
+  <button class="filter-btn" onclick="filterTxns('credit', this)">Received</button>
+</div>
+
+<div id="txnList" class="txn-list">
+  <div class="empty-state">Loading…</div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  let allTxns = [];
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    const user = getUser();
+    if (!user) return;
+    const txns = await apiGet(`/api/transactions/history?user_id=${user.id}&limit=100`);
+    allTxns = txns || [];
+    renderTxns(allTxns);
+  });
+
+  function filterTxns(type, btn) {
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    if (type === "all") renderTxns(allTxns);
+    else renderTxns(allTxns.filter(t => t.direction === type));
+  }
+
+  function renderTxns(list) {
+    const el = document.getElementById("txnList");
+    if (!list.length) { el.innerHTML = '<div class="empty-state">No transactions found.</div>'; return; }
+    el.innerHTML = list.map(t => txnRow(t)).join("");
+  }
+</script>
+{% endblock %}

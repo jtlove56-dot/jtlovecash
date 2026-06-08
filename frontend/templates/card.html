@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}My Card — Jt Bank{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1 class="page-title">My Debit Card</h1>
+  <p class="page-sub">Your Jt Bank virtual card</p>
+</div>
+
+<div class="card-page-container">
+  <div class="card-display-wrap">
+    <img id="cardImage" class="card-image" src="" alt="Jt Bank Debit Card"/>
+    <div class="card-loading" id="cardLoading">🔄 Loading your card…</div>
+  </div>
+
+  <div class="card-details-panel">
+    <h3>Card Details</h3>
+    <div class="detail-row">
+      <span class="detail-label">Cardholder</span>
+      <span class="detail-value" id="cardName">—</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Card Number</span>
+      <span class="detail-value mono" id="cardNumber">—</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Expiry</span>
+      <span class="detail-value mono" id="cardExpiry">—</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">CVV</span>
+      <span class="detail-value mono" id="cardCvv">•••</span>
+      <button class="btn-tiny" onclick="toggleCvv()">Show</button>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Issued</span>
+      <span class="detail-value" id="cardIssued">—</span>
+    </div>
+    <div class="card-disclaimer">
+      ⚠️ This is a fictional card for educational use only.<br>
+      No real transactions can be made with this card.
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  let realCvv = "•••";
+  let cvvVisible = false;
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    const user = getUser();
+    if (!user) return;
+    const card = await apiGet(`/api/card/my-card?user_id=${user.id}`);
+    if (!card || card.error) {
+      document.getElementById("cardLoading").textContent = "No card found.";
+      return;
+    }
+    realCvv = card.cvv;
+    document.getElementById("cardName").textContent = card.cardholder_name;
+    document.getElementById("cardNumber").textContent = card.card_number_full;
+    document.getElementById("cardExpiry").textContent = card.expiry;
+    document.getElementById("cardCvv").textContent = "•••";
+    document.getElementById("cardIssued").textContent = card.issued_date;
+
+    const img = document.getElementById("cardImage");
+    img.src = card.card_image_url + "?t=" + Date.now();
+    img.style.display = "block";
+    document.getElementById("cardLoading").style.display = "none";
+    img.onerror = () => {
+      document.getElementById("cardLoading").textContent = "Card image unavailable.";
+    };
+  });
+
+  function toggleCvv() {
+    cvvVisible = !cvvVisible;
+    document.getElementById("cardCvv").textContent = cvvVisible ? realCvv : "•••";
+    document.querySelector(".btn-tiny").textContent = cvvVisible ? "Hide" : "Show";
+  }
+</script>
+{% endblock %}

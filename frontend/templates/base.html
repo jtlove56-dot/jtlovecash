@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Jt Love Cash{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/main.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+  {% block nav %}
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="brand-icon">💳</span>
+      <span class="brand-name">Jt<span class="brand-accent">Bank</span></span>
+    </div>
+    <div class="nav-links" id="navLinks">
+      <a href="/dashboard" class="nav-link {% if request.path == '/dashboard' %}active{% endif %}">Dashboard</a>
+      <a href="/send" class="nav-link {% if request.path == '/send' %}active{% endif %}">Send</a>
+      <a href="/history" class="nav-link {% if request.path == '/history' %}active{% endif %}">History</a>
+      <a href="/card" class="nav-link {% if request.path == '/card' %}active{% endif %}">My Card</a>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+  {% endblock %}
+
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Send Money — Jt Bank{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1 class="page-title">Send Money</h1>
+  <p class="page-sub">Transfer funds to another Jt Bank user</p>
+</div>
+
+<div class="send-container">
+  <div class="send-card">
+    <div class="send-balance-bar">
+      <span>Your Balance:</span>
+      <strong id="sendBalance">$0.00</strong>
+    </div>
+
+    <div class="form-group">
+      <label>Send To (@username)</label>
+      <div class="input-with-search">
+        <input type="text" id="toUsername" placeholder="@username" oninput="searchUsers(this.value)"/>
+        <div id="userDropdown" class="user-dropdown hidden"></div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Amount ($)</label>
+      <div class="amount-input-wrap">
+        <span class="amount-prefix">$</span>
+        <input type="number" id="sendAmount" placeholder="0.00" min="0.01" max="10000" step="0.01"/>
+      </div>
+    </div>
+
+    <div class="quick-amounts">
+      <button class="quick-btn" onclick="setAmount(10)">$10</button>
+      <button class="quick-btn" onclick="setAmount(25)">$25</button>
+      <button class="quick-btn" onclick="setAmount(50)">$50</button>
+      <button class="quick-btn" onclick="setAmount(100)">$100</button>
+    </div>
+
+    <div class="form-group">
+      <label>Note (optional)</label>
+      <input type="text" id="sendNote" placeholder="Lunch, rent, etc."/>
+    </div>
+
+    <button class="btn-primary btn-full" onclick="handleSend()">Send Money 💸</button>
+  </div>
+
+  <!-- Confirmation receipt -->
+  <div id="receiptCard" class="receipt-card hidden">
+    <div class="receipt-icon">✅</div>
+    <h3>Payment Sent!</h3>
+    <div class="receipt-row"><span>To</span><strong id="rcptTo"></strong></div>
+    <div class="receipt-row"><span>Amount</span><strong id="rcptAmount" class="text-red"></strong></div>
+    <div class="receipt-row"><span>Note</span><span id="rcptNote"></span></div>
+    <div class="receipt-row"><span>Reference</span><code id="rcptRef"></code></div>
+    <div class="receipt-row"><span>New Balance</span><strong id="rcptBalance"></strong></div>
+    <button class="btn-ghost btn-full" onclick="resetSendForm()">Send Another</button>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const user = getUser();
+    if (user) document.getElementById("sendBalance").textContent = `$${parseFloat(user.balance).toFixed(2)}`;
+  });
+
+  let searchTimer;
+  function searchUsers(query) {
+    clearTimeout(searchTimer);
+    const dd = document.getElementById("userDropdown");
+    if (!query || query.length < 2) { dd.classList.add("hidden"); return; }
+    searchTimer = setTimeout(async () => {
+      const results = await apiGet(`/api/user/search?q=${encodeURIComponent(query)}`);
+      if (!results || !results.length) { dd.classList.add("hidden"); return; }
+      dd.innerHTML = results.map(u =>
+        `<div class="dd-item" onclick="selectUser('${u.username}')">
+          <div class="dd-avatar">${u.avatar_initials}</div>
+          <div><div class="dd-name">${u.full_name}</div><div class="dd-user">@${u.username}</div></div>
+        </div>`
+      ).join("");
+      dd.classList.remove("hidden");
+    }, 300);
+  }
+
+  function selectUser(username) {
+    document.getElementById("toUsername").value = username;
+    document.getElementById("userDropdown").classList.add("hidden");
+  }
+
+  function setAmount(val) {
+    document.getElementById("sendAmount").value = val;
+  }
+
+  async function handleSend() {
+    const user = getUser();
+    const to = document.getElementById("toUsername").value.replace("@","").trim();
+    const amount = parseFloat(document.getElementById("sendAmount").value);
+    const note = document.getElementById("sendNote").value;
+    if (!to) return showToast("Enter a recipient username", "error");
+    if (!amount || amount <= 0) return showToast("Enter a valid amount", "error");
+
+    const res = await apiPost("/api/transactions/send", {
+      sender_id: user.id, to_username: to, amount, note
+    });
+    if (res && res.reference_id) {
+      user.balance = res.new_balance;
+      saveUser(user);
+      document.getElementById("sendBalance").textContent = `$${res.new_balance.toFixed(2)}`;
+      showReceipt(res);
+    }
+  }
+
+  function showReceipt(res) {
+    document.getElementById("sendCard") && document.querySelector(".send-card").classList.add("hidden");
+    document.querySelector(".send-card").style.display = "none";
+    document.getElementById("rcptTo").textContent = "@" + res.to;
+    document.getElementById("rcptAmount").textContent = `$${parseFloat(res.amount).toFixed(2)}`;
+    document.getElementById("rcptNote").textContent = res.note || "—";
+    document.getElementById("rcptRef").textContent = res.reference_id;
+    document.getElementById("rcptBalance").textContent = `$${res.new_balance.toFixed(2)}`;
+    document.getElementById("receiptCard").classList.remove("hidden");
+  }
+
+  function resetSendForm() {
+    document.querySelector(".send-card").style.display = "";
+    document.getElementById("receiptCard").classList.add("hidden");
+    document.getElementById("toUsername").value = "";
+    document.getElementById("sendAmount").value = "";
+    document.getElementById("sendNote").value = "";
+  }
+</script>
+{% endblock %}
